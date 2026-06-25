@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/anilink/"
+title = "AniLink"
+version = "1.0.0"
+id = "artifacts/anilink"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/anilink/" ]
+localPort = 23785
+
+[services.development]
+run = "pnpm --filter @workspace/anilink run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/anilink", "run", "build" ]
+publicDir = "artifacts/anilink/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23785"
+BASE_PATH = "/anilink/"
