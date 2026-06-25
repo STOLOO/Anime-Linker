@@ -3,20 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AniLink VK Mini App API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: anime
+    description: Anime search and details
+  - name: favorites
+    description: User favorites
+  - name: history
+    description: Watch history
+  - name: subscriptions
+    description: Anime subscriptions
+  - name: video
+    description: Video streaming and VK upload
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +33,659 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /anime/popular:
+    get:
+      operationId: getPopularAnime
+      tags: [anime]
+      summary: Get popular anime list
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of popular anime
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnimeItem"
+
+  /anime/search:
+    get:
+      operationId: searchAnime
+      tags: [anime]
+      summary: Search anime by query
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnimeItem"
+
+  /anime/genre:
+    get:
+      operationId: getAnimeByGenre
+      tags: [anime]
+      summary: Get anime by genre
+      parameters:
+        - name: genre
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Anime by genre
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnimeItem"
+
+  /anime/{id}:
+    get:
+      operationId: getAnimeById
+      tags: [anime]
+      summary: Get anime details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Anime details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnimeDetail"
+
+  /anime/{id}/voices:
+    get:
+      operationId: getAnimeVoices
+      tags: [anime]
+      summary: Get available voice translations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: query
+          schema:
+            type: string
+        - name: originalTitle
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Available voices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Voice"
+
+  /anime/{id}/episode:
+    get:
+      operationId: getEpisodeStream
+      tags: [anime]
+      summary: Get HLS stream URL for episode
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: episode
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: translationId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: quality
+          in: query
+          schema:
+            type: integer
+            default: 720
+      responses:
+        "200":
+          description: Stream URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamInfo"
+
+  /favorites:
+    get:
+      operationId: getFavorites
+      tags: [favorites]
+      summary: Get user favorites
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Favorites list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FavoriteItem"
+    post:
+      operationId: addFavorite
+      tags: [favorites]
+      summary: Add anime to favorites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FavoriteInput"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FavoriteItem"
+
+  /favorites/{animeId}:
+    delete:
+      operationId: removeFavorite
+      tags: [favorites]
+      summary: Remove from favorites
+      parameters:
+        - name: animeId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /history:
+    get:
+      operationId: getHistory
+      tags: [history]
+      summary: Get watch history
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: History list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryItem"
+    post:
+      operationId: saveProgress
+      tags: [history]
+      summary: Save watch progress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgressInput"
+      responses:
+        "200":
+          description: Progress saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /history/{animeId}:
+    delete:
+      operationId: deleteHistory
+      tags: [history]
+      summary: Remove anime from history
+      parameters:
+        - name: animeId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /subscriptions:
+    get:
+      operationId: getSubscriptions
+      tags: [subscriptions]
+      summary: Get user subscriptions
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Subscriptions list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionItem"
+    post:
+      operationId: addSubscription
+      tags: [subscriptions]
+      summary: Subscribe to anime updates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionInput"
+      responses:
+        "201":
+          description: Subscribed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionItem"
+
+  /subscriptions/{animeId}:
+    delete:
+      operationId: removeSubscription
+      tags: [subscriptions]
+      summary: Unsubscribe from anime
+      parameters:
+        - name: animeId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Unsubscribed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /video/upload:
+    post:
+      operationId: uploadVideoToVk
+      tags: [video]
+      summary: Upload anime episode to VK (async job)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoUploadInput"
+      responses:
+        "202":
+          description: Job started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoJob"
+
+  /video/status/{jobId}:
+    get:
+      operationId: getVideoJobStatus
+      tags: [video]
+      summary: Get video upload job status
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoJob"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    AnimeItem:
+      type: object
+      required: [id, title]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        originalTitle:
+          type: ["string", "null"]
+        poster:
+          type: ["string", "null"]
+        rating:
+          type: ["number", "null"]
+        year:
+          type: ["string", "null"]
+        genres:
+          type: array
+          items:
+            type: string
+        description:
+          type: ["string", "null"]
+        episodes:
+          type: ["integer", "null"]
+        status:
+          type: ["string", "null"]
+
+    AnimeDetail:
+      type: object
+      required: [id, title]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        originalTitle:
+          type: ["string", "null"]
+        poster:
+          type: ["string", "null"]
+        rating:
+          type: ["number", "null"]
+        year:
+          type: ["string", "null"]
+        genres:
+          type: array
+          items:
+            type: string
+        description:
+          type: ["string", "null"]
+        episodes:
+          type: ["integer", "null"]
+        status:
+          type: ["string", "null"]
+        screenshots:
+          type: array
+          items:
+            type: string
+
+    Voice:
+      type: object
+      required: [translationId, label]
+      properties:
+        translationId:
+          type: string
+        label:
+          type: string
+        source:
+          type: string
+        maxQuality:
+          type: integer
+        episodesCount:
+          type: integer
+
+    StreamInfo:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+        quality:
+          type: integer
+        availableQualities:
+          type: array
+          items:
+            type: integer
+
+    FavoriteItem:
+      type: object
+      required: [userId, animeId, title]
+      properties:
+        userId:
+          type: string
+        animeId:
+          type: string
+        title:
+          type: string
+        poster:
+          type: ["string", "null"]
+        genres:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+
+    FavoriteInput:
+      type: object
+      required: [userId, animeId, title]
+      properties:
+        userId:
+          type: string
+        animeId:
+          type: string
+        title:
+          type: string
+        poster:
+          type: ["string", "null"]
+        genres:
+          type: array
+          items:
+            type: string
+
+    HistoryItem:
+      type: object
+      required: [userId, animeId, title, episode]
+      properties:
+        userId:
+          type: string
+        animeId:
+          type: string
+        title:
+          type: string
+        poster:
+          type: ["string", "null"]
+        episode:
+          type: integer
+        totalEpisodes:
+          type: integer
+        voiceLabel:
+          type: ["string", "null"]
+        translationId:
+          type: ["string", "null"]
+        quality:
+          type: integer
+        updatedAt:
+          type: string
+
+    ProgressInput:
+      type: object
+      required: [userId, animeId, title, episode]
+      properties:
+        userId:
+          type: string
+        animeId:
+          type: string
+        title:
+          type: string
+        poster:
+          type: ["string", "null"]
+        episode:
+          type: integer
+        totalEpisodes:
+          type: integer
+        voiceLabel:
+          type: ["string", "null"]
+        translationId:
+          type: ["string", "null"]
+        quality:
+          type: integer
+        genres:
+          type: array
+          items:
+            type: string
+
+    SubscriptionItem:
+      type: object
+      required: [userId, animeId, title]
+      properties:
+        userId:
+          type: string
+        animeId:
+          type: string
+        title:
+          type: string
+        poster:
+          type: ["string", "null"]
+        translationId:
+          type: string
+        voiceLabel:
+          type: string
+        lastEpisode:
+          type: integer
+        createdAt:
+          type: string
+
+    SubscriptionInput:
+      type: object
+      required: [userId, animeId, title, translationId, voiceLabel, lastEpisode]
+      properties:
+        userId:
+          type: string
+        animeId:
+          type: string
+        title:
+          type: string
+        poster:
+          type: ["string", "null"]
+        translationId:
+          type: string
+        voiceLabel:
+          type: string
+        lastEpisode:
+          type: integer
+
+    VideoUploadInput:
+      type: object
+      required: [userId, animeId, title, episode, translationId, quality]
+      properties:
+        userId:
+          type: string
+        animeId:
+          type: string
+        title:
+          type: string
+        episode:
+          type: integer
+        translationId:
+          type: string
+        quality:
+          type: integer
+        vkAccessToken:
+          type: string
+
+    VideoJob:
+      type: object
+      required: [jobId, status]
+      properties:
+        jobId:
+          type: string
+        status:
+          type: string
+          enum: [pending, downloading, converting, uploading, done, error]
+        progress:
+          type: ["integer", "null"]
+        vkOwnerId:
+          type: ["integer", "null"]
+        vkVideoId:
+          type: ["integer", "null"]
+        error:
+          type: ["string", "null"]
+
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
