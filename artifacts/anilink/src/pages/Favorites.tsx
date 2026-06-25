@@ -9,9 +9,10 @@ export default function Favorites() {
   const { userId } = useVkUser();
   const qc = useQueryClient();
 
+  const favKey = getGetFavoritesQueryKey({ userId: userId ?? "" });
   const { data, isLoading } = useGetFavorites(
     { userId: userId ?? "" },
-    { query: { enabled: !!userId } }
+    { query: { enabled: !!userId, queryKey: favKey } }
   );
 
   const removeFav = useRemoveFavorite();
@@ -69,7 +70,7 @@ export default function Favorites() {
                   <p className="list-item-meta">{item.genres.slice(0, 2).join(", ")}</p>
                 )}
                 <p className="list-item-date">
-                  {new Date(item.createdAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}
+                  {item.createdAt ? new Date(item.createdAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : ""}
                 </p>
               </div>
               <button

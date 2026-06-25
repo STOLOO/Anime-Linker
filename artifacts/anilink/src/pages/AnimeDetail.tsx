@@ -11,6 +11,7 @@ import {
   useGetSubscriptions,
   getGetFavoritesQueryKey,
   getGetSubscriptionsQueryKey,
+  getGetAnimeVoicesQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useVkUser } from "@/hooks/use-vk-user";
@@ -26,10 +27,11 @@ export default function AnimeDetail() {
   const [selectedTranslation, setSelectedTranslation] = useState<string | null>(null);
 
   const { data: anime, isLoading } = useGetAnimeById(id!);
+  const voicesParams = { title: anime?.title, originalTitle: anime?.originalTitle ?? undefined };
   const { data: voices } = useGetAnimeVoices(
     id!,
-    { title: anime?.title, originalTitle: anime?.originalTitle ?? undefined },
-    { query: { enabled: !!anime } }
+    voicesParams,
+    { query: { enabled: !!anime, queryKey: getGetAnimeVoicesQueryKey(id!, voicesParams) } }
   );
 
   const activeTranslation = selectedTranslation ?? voices?.[0]?.translationId ?? null;
@@ -40,11 +42,11 @@ export default function AnimeDetail() {
 
   const { data: favorites } = useGetFavorites(
     { userId: userId ?? "" },
-    { query: { enabled: !!userId } }
+    { query: { enabled: !!userId, queryKey: favKey } }
   );
   const { data: subscriptions } = useGetSubscriptions(
     { userId: userId ?? "" },
-    { query: { enabled: !!userId } }
+    { query: { enabled: !!userId, queryKey: subKey } }
   );
 
   const isFavorited = favorites?.some((f) => f.animeId === id);

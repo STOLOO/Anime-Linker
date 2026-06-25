@@ -7,6 +7,8 @@ import {
   useUploadVideoToVk,
   useGetVideoJobStatus,
   getGetHistoryQueryKey,
+  getGetEpisodeStreamQueryKey,
+  getGetVideoJobStatusQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useVkUser } from "@/hooks/use-vk-user";
@@ -38,17 +40,18 @@ export default function Watch() {
   const [showUploadPanel, setShowUploadPanel] = useState(false);
 
   const { data: anime } = useGetAnimeById(id!);
+  const streamParams = { episode, translationId, quality: 720 };
   const { data: stream, isLoading: streamLoading } = useGetEpisodeStream(
     id!,
-    { episode, translationId, quality: 720 },
-    { query: { enabled: !!id && !!translationId } }
+    streamParams,
+    { query: { enabled: !!id && !!translationId, queryKey: getGetEpisodeStreamQueryKey(id!, streamParams) } }
   );
 
   const saveProgress = useSaveProgress();
   const uploadMutation = useUploadVideoToVk();
   const { data: jobStatus } = useGetVideoJobStatus(
-    uploadJobId!,
-    { query: { enabled: !!uploadJobId && uploadJobId !== null } }
+    uploadJobId ?? "",
+    { query: { enabled: !!uploadJobId, queryKey: getGetVideoJobStatusQueryKey(uploadJobId ?? "") } }
   );
 
   const saveWatchProgress = useCallback(() => {
@@ -86,7 +89,7 @@ export default function Watch() {
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           videoRef.current?.play().catch(() => {});
         });
-      } else if (videoRef.current.canPlayType("application/vnd.apple.mpegurl")) {
+      } else if (videoRef.current?.canPlayType("application/vnd.apple.mpegurl")) {
         videoRef.current.src = stream.url;
         videoRef.current.play().catch(() => {});
       }

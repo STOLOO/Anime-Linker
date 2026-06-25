@@ -9,9 +9,10 @@ export default function History() {
   const { userId } = useVkUser();
   const qc = useQueryClient();
 
+  const histKey = getGetHistoryQueryKey({ userId: userId ?? "", limit: 30 });
   const { data, isLoading } = useGetHistory(
     { userId: userId ?? "", limit: 30 },
-    { query: { enabled: !!userId } }
+    { query: { enabled: !!userId, queryKey: histKey } }
   );
 
   const deleteHistory = useDeleteHistory();
@@ -24,7 +25,7 @@ export default function History() {
     );
   }
 
-  function handleContinue(item: { animeId: string; episode: number; translationId: string | null; voiceLabel: string | null }) {
+  function handleContinue(item: { animeId: string; episode: number; translationId?: string | null; voiceLabel?: string | null }) {
     if (!item.translationId) {
       navigate(`/anime/${item.animeId}`);
       return;
@@ -86,19 +87,19 @@ export default function History() {
                 <p className="list-item-title">{item.title}</p>
                 <p className="list-item-meta">
                   Эпизод {item.episode}
-                  {item.totalEpisodes > 0 && ` / ${item.totalEpisodes}`}
+                  {(item.totalEpisodes ?? 0) > 0 && ` / ${item.totalEpisodes}`}
                   {item.voiceLabel && ` · ${item.voiceLabel}`}
                 </p>
-                {item.totalEpisodes > 0 && (
+                {(item.totalEpisodes ?? 0) > 0 && (
                   <div className="progress-bar progress-bar-sm">
                     <div
                       className="progress-fill"
-                      style={{ width: `${Math.min(100, (item.episode / item.totalEpisodes) * 100)}%` }}
+                      style={{ width: `${Math.min(100, (item.episode / (item.totalEpisodes ?? 1)) * 100)}%` }}
                     />
                   </div>
                 )}
                 <p className="list-item-date">
-                  {new Date(item.updatedAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}
+                  {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : ""}
                 </p>
               </div>
               <button
